@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casa de Oración — Ministerio Cristiano</title>
+    <meta name="description" content="Ministerio Cristiano Casa de Oración — Para la Gloria y Honra del Señor Jesucristo, Rey de Reyes y Señor de Señores">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- GSAP 3 + ScrollTrigger -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <!-- Lenis -->
+    <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+
+    <style>
+        *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+        :root {
+            --gold: #d4a853;
+            --gold-light: #f0d080;
+            --gold-bright: #ffe4a0;
+            --gold-dark: #b8922e;
+            --midnight: #050510;
+            --deep-blue: #0a0a2e;
+            --navy: #0d1b3e;
+            --white: #ffffff;
+            --cream: #f5f0e8;
+            --text-light: rgba(255,255,255,0.82);
+            --text-dim: rgba(255,255,255,0.45);
+        }
+
+        html { scroll-behavior: auto; }
+        html.lenis, html.lenis body { height: auto; }
+        .lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+        body {
+            font-family: 'Cormorant Garamond', serif;
+            background: var(--midnight);
+            color: var(--white);
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        a { color: inherit; text-decoration: none; }
+        img { max-width: 100%; display: block; }
+
+        /* ====================== CUSTOM CURSOR ====================== */
+        .cursor {
+            position: fixed; width: 22px; height: 22px;
+            border: 1.5px solid var(--gold); border-radius: 50%;
+            pointer-events: none; z-index: 99999;
+            transition: transform .15s ease, background .15s ease;
+            transform: translate(-50%,-50%);
+            mix-blend-mode: difference;
+        }
+        .cursor-dot {
+            position: fixed; width: 4px; height: 4px;
+            background: var(--gold-light); border-radius: 50%;
+            pointer-events: none; z-index: 99999;
+            transform: translate(-50%,-50%);
+            box-shadow: 0 0 6px var(--gold), 0 0 12px rgba(212,168,83,.3);
+        }
+        .cursor.hovering {
+            transform: translate(-50%,-50%) scale(2.8);
+            background: rgba(212,168,83,.08);
+            border-color: var(--gold-light);
+        }
+
+        /* ====================== PRELOADER ====================== */
+        .preloader {
+            position: fixed; inset: 0; background: var(--midnight);
+            z-index: 10000; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            transition: opacity 1s cubic-bezier(.4,0,.2,1), visibility 1s;
+        }
+        .preloader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+        .preloader-cross {
+            position: relative; width: 60px; height: 80px; margin-bottom: 40px;
+        }
+        .preloader-cross::before, .preloader-cross::after {
+            content: ''; position: absolute; background: var(--gold); border-radius: 2px;
+        }
+        .preloader-cross::before {
+            width: 4px; height: 80px; left: 50%; top: 0; transform: translateX(-50%);
+            animation: crossGlow 2s ease-in-out infinite;
+        }
+        .preloader-cross::after {
+            width: 44px; height: 4px; left: 50%; top: 22px; transform: translateX(-50%);
+            animation: crossGlow 2s ease-in-out infinite .3s;
+        }
+        @keyframes crossGlow {
+            0%,100% { box-shadow: 0 0 10px var(--gold),0 0 30px rgba(212,168,83,.3); opacity:.7; }
+            50% { box-shadow: 0 0 30px var(--gold-light),0 0 80px rgba(212,168,83,.5); opacity:1; }
+        }
+        .preloader-text {
+            font-family:'Cinzel',serif; font-size:clamp(11px,1.2vw,14px);
+            letter-spacing:.4em; color:var(--gold); text-transform:uppercase; opacity:.7;
+        }
+        .preloader-counter {
+            font-family:'Cinzel',serif; font-size:clamp(14px,1.5vw,18px);
+            letter-spacing:.3em; color:var(--gold-light); margin-top:12px;
+        }
+        .preloader-line {
+            width:120px; height:1px; background:rgba(212,168,83,.15);
+            margin-top:24px; position:relative; overflow:hidden;
+        }
+        .preloader-line-fill {
+            position:absolute; left:0; top:0; height:100%; width:0%;
+            background: linear-gradient(90deg, var(--gold-dark), var(--gold-light));
+            transition: width .1s linear;
+        }
+
+        /* ====================== THREE.JS CANVASES ====================== */
+        #cosmos {
+            position: fixed; inset: 0; z-index: 0;
+        }
+        #cross3d {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none;
+        }
+
+        /* ====================== CINEMATIC OVERLAYS ====================== */
+
+        /* Film grain */
+        .noise {
+            position:fixed; inset:0; z-index:2; pointer-events:none;
+            opacity:.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-repeat:repeat;
+            animation: noiseMove .2s steps(3) infinite;
+        }
+        @keyframes noiseMove {
+            0%{transform:translate(0,0)} 33%{transform:translate(-2%,-1%)} 66%{transform:translate(1%,2%)} 100%{transform:translate(-1%,-2%)}
+        }
+
+        /* Vignette */
+        .vignette {
+            position:fixed; inset:0; z-index:2; pointer-events:none;
+            background: radial-gradient(ellipse at center, transparent 50%, rgba(5,5,16,.7) 100%);
+        }
+
+        /* Cinematic letterbox bars */
+        .letterbox-top, .letterbox-bottom {
+            position:fixed; left:0; right:0; height:clamp(20px,3.5vh,50px);
+            background: var(--midnight); z-index:4; pointer-events:none;
+        }
+        .letterbox-top { top:0; }
+        .letterbox-bottom { bottom:0; }
+
+        /* Light leaks */
+        .light-leak {
+            position:fixed; inset:0; z-index:2; pointer-events:none;
+            overflow:hidden; mix-blend-mode:screen; opacity:.12;
+        }
+        .light-leak-beam {
+            position:absolute;
+            background: linear-gradient(180deg, transparent, var(--gold-bright), var(--gold), transparent);
+            border-radius:50%;
+            filter: blur(60px);
+            animation: leakFloat linear infinite;
+        }
+        .light-leak-beam:nth-child(1) {
+            width:300px; height:600px; top:-10%; left:10%;
+            animation-duration:18s; opacity:.6;
+            transform: rotate(-15deg);
+        }
+        .light-leak-beam:nth-child(2) {
+            width:200px; height:500px; top:20%; right:5%;
+            animation-duration:22s; animation-delay:-5s; opacity:.4;
+            transform: rotate(20deg);
+        }
+        .light-leak-beam:nth-child(3) {
+            width:250px; height:400px; bottom:10%; left:40%;
+            animation-duration:25s; animation-delay:-10s; opacity:.3;
+            transform: rotate(-8deg);
+        }
+        @keyframes leakFloat {
+            0%   { transform: translateY(-10%) rotate(-15deg); opacity:0; }
+            20%  { opacity:1; }
+            80%  { opacity:1; }
+            100% { transform: translateY(110vh) rotate(15deg); opacity:0; }
+        }
+
+        /* Lens flare */
+        .lens-flare {
+            position:fixed; z-index:2; pointer-events:none;
+            width:200px; height:200px;
+            top:10%; left:50%; transform:translate(-50%,-50%);
+            background: radial-gradient(circle, rgba(240,208,128,.25) 0%, rgba(212,168,83,.08) 30%, transparent 65%);
+            animation: flarePulse 8s ease-in-out infinite;
+        }
+        .lens-flare::before {
+            content:''; position:absolute;
+            width:400px; height:4px; left:50%; top:50%;
+            transform:translate(-50%,-50%);
+            background: linear-gradient(90deg, transparent, rgba(240,208,128,.15), rgba(255,228,160,.3), rgba(240,208,128,.15), transparent);
+            filter: blur(2px);
+        }
+        .lens-flare::after {
+            content:''; position:absolute;
+            width:4px; height:400px; left:50%; top:50%;
+            transform:translate(-50%,-50%);
+            background: linear-gradient(180deg, transparent, rgba(240,208,128,.1), rgba(255,228,160,.2), rgba(240,208,128,.1), transparent);
+            filter: blur(2px);
+        }
+        @keyframes flarePulse {
+            0%,100% { opacity:.4; transform:translate(-50%,-50%) scale(.8); }
+            50% { opacity:1; transform:translate(-50%,-50%) scale(1.3); }
+        }
+
+        /* Golden dust particles */
+        .golden-dust {
+            position:fixed; inset:0; z-index:2; pointer-events:none; overflow:hidden;
+        }
+        .dust-particle {
+            position:absolute; border-radius:50%; opacity:0;
+            animation: dustFloat linear infinite;
+        }
+        @keyframes dustFloat {
+            0%   { opacity:0; transform: translateY(100vh) translateX(0) scale(0); }
+            10%  { opacity:.9; }
+            50%  { transform: translateY(50vh) translateX(30px) scale(1); }
+            90%  { opacity:.2; }
+            100% { opacity:0; transform: translateY(-10vh) translateX(-20px) scale(.5); }
+        }
+
+        /* God rays from top */
+        .god-rays {
+            position:fixed; top:-20%; left:50%; transform:translateX(-50%);
+            width:100vw; height:120vh; z-index:1; pointer-events:none;
+            overflow:hidden; opacity:.07;
+        }
+        .god-ray {
+            position:absolute; top:0;
+            width:2px; height:100%;
+            background: linear-gradient(180deg, var(--gold-bright), transparent 80%);
+            transform-origin: top center;
+        }
+
+        /* ====================== NAVIGATION ====================== */
+        .nav {
+            position:fixed; top:0; left:0; right:0; z-index:100;
+            padding: clamp(20px,2.5vw,32px) clamp(24px,4vw,60px);
+            display:flex; align-items:center; justify-content:space-between;
+            transition: background .5s ease, backdrop-filter .5s ease, top .4s ease;
+        }
+        .nav.scrolled {
+            background:rgba(5,5,16,.88);
+            backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+            border-bottom:1px solid rgba(212,168,83,.06);
+        }
+        .nav-logo {
+            font-family:'Cinzel',serif; font-size:clamp(12px,1.1vw,16px);
+            font-weight:700; letter-spacing:.12em; color:var(--gold);
+            display:flex; align-items:center; gap:12px;
+        }
+        .nav-logo svg { width:24px; height:32px; }
+        .nav-links { display:flex; gap:clamp(20px,3vw,48px); list-style:none; }
+        .nav-links a {
+            font-family:'Inter',sans-serif; font-size:11px; font-weight:400;
+            letter-spacing:.22em; text-transform:uppercase; color:var(--text-dim);
+            transition:color .4s; position:relative;
+        }
+        .nav-links a::after {
+            content:''; position:absolute; bottom:-4px; left:0; width:0; height:1px;
+            background:var(--gold); transition:width .4s;
+        }
+        .nav-links a:hover { color:var(--gold); }
+        .nav-links a:hover::after { width:100%; }
+
+        .nav-menu-btn {
+            display:none; background:none; border:1px solid rgba(212,168,83,.25);
+            color:var(--gold); padding:8px 16px;
+            font-family:'Inter',sans-serif; font-size:10px; letter-spacing:.22em;
+            text-transform:uppercase; cursor:none; border-radius:2px;
+            transition:all .3s;
+        }
+        .nav-menu-btn:hover { background:rgba(212,168,83,.08); border-color:var(--gold); }
+
+        .mobile-menu {
+            position:fixed; inset:0; z-index:999;
+            background:rgba(5,5,16,.97); backdrop-filter:blur(30px);
+            display:flex; flex-direction:column; align-items:center;
+            justify-content:center; gap:32px;
+            opacity:0; visibility:hidden; transition:all .5s;
+        }
+        .mobile-menu.active { opacity:1; visibility:visible; }
+        .mobile-menu a {
+            font-family:'Cinzel',serif; font-size:clamp(22px,5vw,36px);
+            color:var(--text-light); letter-spacing:.08em; transition:color .3s;
+        }
+        .mobile-menu a:hover { color:var(--gold); }
+        .mobile-menu-close {
+            position:absolute; top:28px; right:28px;
+            background:none; border:none; color:var(--gold); font-size:28px; cursor:none;
+        }
+
+        /* ====================== SECTIONS ====================== */
+        section { position:relative; z-index:3; }
+        .section-padding { padding: clamp(80px,12vh,160px) clamp(20px,8vw,120px); }
+
+        /* ====================== HERO ====================== */
+        .hero {
+            position:relative; min-height:100vh;
+            display:flex; flex-direction:column;
+            align-items:center; justify-content:center;
+            text-align:center; z-index:3; overflow:hidden;
+        }
+        .hero-bg-image {
+            position:absolute; inset:0; z-index:-1; overflow:hidden;
+        }
+        .hero-bg-image img {
+            width:100%; height:100%; object-fit:cover;
+            opacity:.15; filter:brightness(.5) saturate(.7);
+            transform:scale(1.1);
+            animation: heroImageZoom 30s ease-in-out infinite alternate;
+        }
+        @keyframes heroImageZoom {
+            0% { transform:scale(1.1) translateY(0); }
+            100% { transform:scale(1.3) translateY(-3%); }
+        }
+        .hero-bg-image::after {
+            content:''; position:absolute; inset:0;
+            background: linear-gradient(to bottom, rgba(5,5,16,.2) 0%, rgba(5,5,16,.5) 50%, var(--midnight) 100%);
+        }
+        .hero-divine-light {
+            position:absolute; top:-30%; left:50%; transform:translateX(-50%);
+            width:1000px; height:1000px;
+            background: radial-gradient(circle, rgba(212,168,83,.1) 0%, rgba(240,208,128,.03) 40%, transparent 70%);
+            pointer-events:none;
+            animation: divinePulse 6s ease-in-out infinite;
+        }
+        @keyframes divinePulse {
+            0%,100% { opacity:.4; transform:translateX(-50%) scale(1); }
+            50% { opacity:1; transform:translateX(-50%) scale(1.3); }
+        }
+
+        .hero-title {
+            font-family:'Cinzel',serif;
+            font-size:clamp(58px,13vw,220px); font-weight:900;
+            line-height:.82; letter-spacing:.04em;
+            overflow:hidden;
+            margin-bottom:clamp(16px,3vh,36px);
+            color: #d4a853;
+            text-shadow:
+                0 0 60px rgba(212,168,83,.3),
+                0 0 120px rgba(212,168,83,.15),
+                0 4px 16px rgba(0,0,0,.5);
+            position: relative;
+            z-index: 5;
+        }
+        .hero-title .line { display:block; overflow:hidden; }
+        .hero-title .line-inner { display:block; transform:translateY(120%); }
+
+        .hero-subtitle-elegant {
+            font-family:'Cormorant Garamond',serif;
+            font-size:clamp(16px,2.2vw,32px); font-weight:300;
+            font-style:italic; letter-spacing:.15em;
+            color:var(--gold-light); opacity:0;
+            position: relative;
+            z-index: 5;
+        }
+        .hero-scroll-indicator {
+            position:absolute; bottom:clamp(40px,5vh,60px); left:50%;
+            transform:translateX(-50%);
+            display:flex; flex-direction:column; align-items:center; gap:8px; opacity:0;
+            z-index:5;
+        }
+        .hero-scroll-indicator span {
+            font-family:'Inter',sans-serif; font-size:9px;
+            letter-spacing:.4em; text-transform:uppercase; color:var(--text-dim);
+        }
+        .scroll-line {
+            width:1px; height:50px;
+            background:linear-gradient(to bottom, var(--gold), transparent);
+            animation:scrollPulse 2.5s ease-in-out infinite;
+        }
+        @keyframes scrollPulse {
+            0%,100% { opacity:.2; transform:scaleY(1); }
+            50% { opacity:1; transform:scaleY(1.4); }
+        }
+
+        /* ====================== DIVIDER ====================== */
+        .divine-divider {
+            display:flex; align-items:center; justify-content:center;
+            gap:20px; padding:clamp(40px,6vh,80px) 0; opacity:0;
+        }
+        .divine-divider .line-left, .divine-divider .line-right {
+            width:clamp(40px,10vw,140px); height:1px;
+            background:linear-gradient(to right, transparent, var(--gold));
+        }
+        .divine-divider .line-right {
+            background:linear-gradient(to left, transparent, var(--gold));
+        }
+        .divine-divider .diamond {
+            width:8px; height:8px; border:1px solid var(--gold);
+            transform:rotate(45deg);
+            box-shadow: 0 0 8px rgba(212,168,83,.3);
+        }
+
+        /* ====================== SECTION GLASS PANELS ====================== */
+        .glass-panel {
+            background: radial-gradient(ellipse at center, rgba(5,5,16,.85) 0%, rgba(5,5,16,.7) 60%, transparent 100%);
+            border-radius: 12px;
+            padding: clamp(40px,5vw,80px);
+            position: relative;
+        }
+        .glass-panel-border {
+            background: rgba(10,10,30,.75);
+            border: 1px solid rgba(212,168,83,.06);
+            border-radius: 12px;
+            padding: clamp(40px,5vw,80px);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 8px 60px rgba(0,0,0,.4), inset 0 1px 0 rgba(212,168,83,.05);
+            position: relative;
+        }
+        .glass-panel-border::before {
+            content:''; position:absolute; top:0; left:20%; right:20%; height:1px;
+            background:linear-gradient(90deg, transparent, rgba(212,168,83,.15), transparent);
+        }
+
+        /* Text shadows for readability */
+        .section-text-shadow {
+            text-shadow: 0 2px 20px rgba(5,5,16,.8), 0 0 40px rgba(5,5,16,.5);
+        }
+
+        /* ====================== PROCLAMATION ====================== */
+        .proclamation {
+            min-height:100vh; display:flex; align-items:center;
+            justify-content:center; text-align:center;
+        }
+        .proclamation-inner { max-width:900px; padding:0 clamp(20px,5vw,60px); }
+        .proclamation-label {
+            font-family:'Inter',sans-serif; font-size:clamp(9px,.9vw,11px);
+            font-weight:500; letter-spacing:.5em; text-transform:uppercase;
+            color:var(--gold); margin-bottom:clamp(24px,4vh,48px); opacity:0;
+        }
+        .proclamation-text {
+            font-family:'Cormorant Garamond',serif;
+            font-size:clamp(28px,4.5vw,72px); font-weight:300; line-height:1.2;
+            color:var(--white);
+            text-shadow: 0 2px 30px rgba(5,5,16,.9), 0 0 60px rgba(5,5,16,.6);
+        }
+        .proclamation-text .word { display:inline-block; overflow:hidden; margin-right:.25em; }
+        .proclamation-text .word-inner { display:inline-block; transform:translateY(110%); }
+        .proclamation-text em { font-style:italic; color:var(--gold-light); }
+        .proclamation-ref {
+            font-family:'Inter',sans-serif; font-size:clamp(10px,1vw,12px);
+            letter-spacing:.3em; color:var(--gold);
+            margin-top:clamp(24px,4vh,48px); text-transform:uppercase; opacity:0;
+        }
+
+        /* ====================== PILLARS ====================== */
+        .pillars { min-height:100vh; }
+        .pillars-header { text-align:center; margin-bottom:clamp(48px,8vh,100px); }
+        .pillars-label {
+            font-family:'Inter',sans-serif; font-size:clamp(9px,.9vw,11px);
+            font-weight:500; letter-spacing:.5em; text-transform:uppercase;
+            color:var(--gold); margin-bottom:16px; opacity:0;
+        }
+        .pillars-title {
+            font-family:'Cinzel',serif; font-size:clamp(32px,5vw,72px);
+            font-weight:700; line-height:1; letter-spacing:.03em;
+            text-shadow: 0 2px 30px rgba(5,5,16,.9), 0 0 50px rgba(5,5,16,.5);
+        }
+        .pillars-title .line { display:block; overflow:hidden; }
+        .pillars-title .line-inner { display:block; transform:translateY(110%); }
+        .pillars-grid {
+            display:grid; grid-template-columns:repeat(3,1fr);
+            gap:clamp(16px,2vw,32px); max-width:1400px; margin:0 auto;
+        }
+        .pillar-card {
+            position:relative; border:1px solid rgba(212,168,83,.08);
+            border-radius:6px; background:rgba(10,10,30,.8);
+            backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+            overflow:hidden; transition:all .6s; opacity:0; transform:translateY(40px);
+            box-shadow: 0 8px 40px rgba(0,0,0,.3);
+        }
+        .pillar-card:hover {
+            border-color:rgba(212,168,83,.25);
+            background:rgba(212,168,83,.05);
+            transform:translateY(-6px) !important;
+            box-shadow: 0 20px 60px rgba(0,0,0,.3), 0 0 40px rgba(212,168,83,.06);
+        }
+        .pillar-card::before {
+            content:''; position:absolute; top:0; left:0; right:0; height:2px;
+            background:linear-gradient(to right, transparent, var(--gold), transparent);
+            opacity:0; transition:opacity .6s;
+        }
+        .pillar-card:hover::before { opacity:1; }
+
+        .pillar-card-image {
+            width:100%; height:200px; overflow:hidden;
+        }
+        .pillar-card-image img {
+            width:100%; height:100%; object-fit:cover;
+            filter:brightness(.65) saturate(.85);
+            transition:transform 1s cubic-bezier(.25,.46,.45,.94), filter .8s;
+        }
+        .pillar-card:hover .pillar-card-image img {
+            transform:scale(1.1); filter:brightness(.8) saturate(1);
+        }
+        .pillar-card-body { padding:clamp(24px,2.5vw,40px); }
+        .pillar-number {
+            font-family:'Cinzel',serif; font-size:clamp(40px,4vw,64px);
+            font-weight:800; color:rgba(212,168,83,.06); line-height:1; margin-bottom:8px;
+        }
+        .pillar-icon { width:36px; height:36px; margin-bottom:16px; color:var(--gold); }
+        .pillar-name {
+            font-family:'Cinzel',serif; font-size:clamp(18px,1.7vw,24px);
+            font-weight:700; letter-spacing:.05em; margin-bottom:12px;
+        }
+        .pillar-desc {
+            font-family:'Cormorant Garamond',serif;
+            font-size:clamp(15px,1.2vw,17px); font-weight:300;
+            line-height:1.7; color:var(--text-light);
+        }
+        .pillar-verse {
+            font-family:'Cormorant Garamond',serif;
+            font-size:clamp(12px,1vw,14px); font-style:italic;
+            color:var(--gold); margin-top:16px; opacity:.6;
+        }
+
+        /* ====================== SCRIPTURE PARALLAX ====================== */
+        .scripture-parallax {
+            position:relative; min-height:80vh;
+            display:flex; align-items:center; justify-content:center; overflow:hidden;
+        }
+        .scripture-parallax-bg {
+            position:absolute; inset:-15%; z-index:0;
+        }
+        .scripture-parallax-bg img {
+            width:100%; height:100%; object-fit:cover;
+            opacity:.14; filter:brightness(.4) saturate(.5);
+        }
+        .scripture-parallax-bg::after {
+            content:''; position:absolute; inset:0;
+            background:radial-gradient(ellipse at center, rgba(5,5,16,.3), var(--midnight) 78%);
+        }
+        .scripture-bg-text {
+            position:absolute; font-family:'Cinzel',serif;
+            font-size:clamp(100px,22vw,320px); font-weight:900;
+            color:rgba(212,168,83,.025); white-space:nowrap;
+            user-select:none; pointer-events:none;
+        }
+        .scripture-content {
+            position:relative; text-align:center; max-width:800px;
+            padding:0 clamp(20px,5vw,60px); z-index:1;
+        }
+        .scripture-quote {
+            font-family:'Cormorant Garamond',serif;
+            font-size:clamp(24px,3.5vw,52px); font-weight:300;
+            font-style:italic; line-height:1.4; color:var(--white); opacity:0;
+            text-shadow: 0 2px 30px rgba(5,5,16,.95), 0 0 60px rgba(5,5,16,.7);
+        }
+        .scripture-quote .highlight { color:var(--gold-light); font-weight:500; }
+        .scripture-ref {
+            font-family:'Inter',sans-serif; font-size:clamp(10px,1vw,13px);
+            letter-spacing:.4em; text-transform:uppercase; color:var(--gold);
+            margin-top:clamp(20px,3vh,36px); opacity:0;
+        }
+
+        /* ====================== VISION ====================== */
+        .vision { min-height:100vh; }
+        .vision-layout {
+            display:grid; grid-template-columns:1fr 1fr;
+            gap:clamp(40px,6vw,100px); max-width:1400px; margin:0 auto;
+            align-items:center;
+        }
+        .vision-media {
+            position:relative; aspect-ratio:3/4; border-radius:6px;
+            overflow:hidden; opacity:0; transform:translateX(-50px);
+        }
+        .vision-media-glow {
+            position:absolute; inset:-3px;
+            background:linear-gradient(135deg, var(--gold), transparent 50%, var(--gold-dark));
+            border-radius:8px; opacity:.25; z-index:-1;
+            animation:glowRotate 10s linear infinite;
+        }
+        @keyframes glowRotate { 0%{filter:hue-rotate(0)} 100%{filter:hue-rotate(20deg)} }
+
+        .vision-media-inner {
+            width:100%; height:100%; border-radius:6px;
+            overflow:hidden; position:relative;
+        }
+        .vision-media-inner img {
+            width:100%; height:100%; object-fit:cover;
+            transition:transform 1.5s cubic-bezier(.25,.46,.45,.94);
+        }
+        .vision-media:hover .vision-media-inner img { transform:scale(1.08); }
+        .vision-media-inner::after {
+            content:''; position:absolute; inset:0;
+            background:linear-gradient(135deg, rgba(5,5,16,.25), rgba(212,168,83,.06));
+            pointer-events:none;
+        }
+        .vision-content { opacity:0; transform:translateX(50px); }
+        .vision-label {
+            font-family:'Inter',sans-serif; font-size:clamp(9px,.9vw,11px);
+            font-weight:500; letter-spacing:.5em; text-transform:uppercase;
+            color:var(--gold); margin-bottom:clamp(16px,2vh,28px);
+        }
+        .vision-title {
+            font-family:'Cinzel',serif; font-size:clamp(28px,3.5vw,52px);
+            font-weight:700; line-height:1.1; margin-bottom:clamp(20px,3vh,36px);
+            text-shadow: 0 2px 20px rgba(5,5,16,.8);
+        }
+        .vision-desc {
+            font-family:'Cormorant Garamond',serif;
+            font-size:clamp(16px,1.4vw,20px); font-weight:300;
+            line-height:1.8; color:var(--text-light); margin-bottom:24px;
+            text-shadow: 0 1px 12px rgba(5,5,16,.7);
+        }
+        .vision-stat-grid {
+            display:grid; grid-template-columns:repeat(2,1fr);
+            gap:24px; margin-top:clamp(32px,4vh,48px);
+        }
+        .vision-stat { border-left:1px solid rgba(212,168,83,.25); padding-left:16px; }
+        .vision-stat-number {
+            font-family:'Cinzel',serif; font-size:clamp(28px,3vw,44px);
+            font-weight:700; color:var(--gold); line-height:1;
+        }
+        .vision-stat-label {
+            font-family:'Inter',sans-serif; font-size:clamp(10px,.9vw,12px);
+            letter-spacing:.15em; color:var(--text-dim); margin-top:4px; text-transform:uppercase;
+        }
+
+        /* ====================== EXPERIENCES ====================== */
+        .experiences { overflow:hidden; }
+        .experiences-header { text-align:center; margin-bottom:clamp(48px,6vh,80px); }
+        .experiences-label {
+            font-family:'Inter',sans-serif; font-size:clamp(9px,.9vw,11px);
+            font-weight:500; letter-spacing:.5em; text-transform:uppercase;
+            color:var(--gold); margin-bottom:16px; opacity:0;
+        }
+        .experiences-title {
+            font-family:'Cinzel',serif; font-size:clamp(28px,4vw,56px);
+            font-weight:700; line-height:1.1;
+            text-shadow: 0 2px 30px rgba(5,5,16,.9);
+        }
+        .experiences-title .line { display:block; overflow:hidden; }
+        .experiences-title .line-inner { display:block; transform:translateY(110%); }
+
+        .experiences-track {
+            display:flex; gap:clamp(16px,2vw,32px);
+            padding:0 clamp(20px,8vw,120px);
+        }
+        .experience-card {
+            flex-shrink:0; width:clamp(280px,30vw,420px);
+            border-radius:8px; overflow:hidden;
+            background:rgba(10,10,30,.85);
+            backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+            border:1px solid rgba(212,168,83,.06);
+            transition:all .6s cubic-bezier(.25,.46,.45,.94);
+            box-shadow: 0 8px 40px rgba(0,0,0,.3);
+        }
+        .experience-card:hover {
+            border-color:rgba(212,168,83,.2);
+            transform:translateY(-10px);
+            box-shadow:0 24px 60px rgba(0,0,0,.35), 0 0 30px rgba(212,168,83,.05);
+        }
+        .experience-visual {
+            height:clamp(200px,20vw,300px); overflow:hidden; position:relative;
+        }
+        .experience-visual img {
+            width:100%; height:100%; object-fit:cover;
+            transition:transform 1s cubic-bezier(.25,.46,.45,.94);
+        }
+        .experience-card:hover .experience-visual img { transform:scale(1.12); }
+        .experience-visual::after {
+            content:''; position:absolute; inset:0;
+            background:linear-gradient(to bottom, rgba(5,5,16,0) 30%, rgba(5,5,16,.9) 100%);
+            z-index:1;
+        }
+        .experience-body { padding:clamp(20px,2vw,32px); }
+        .experience-tag {
+            font-family:'Inter',sans-serif; font-size:9px; font-weight:600;
+            letter-spacing:.3em; text-transform:uppercase; color:var(--gold); margin-bottom:12px;
+        }
+        .experience-name {
+            font-family:'Cinzel',serif; font-size:clamp(18px,1.6vw,24px);
+            font-weight:700; margin-bottom:8px;
+        }
+        .experience-desc {
+            font-family:'Cormorant Garamond',serif;
+            font-size:clamp(14px,1.2vw,17px); line-height:1.6; color:var(--text-dim);
+        }
+        .experience-time {
+            font-family:'Inter',sans-serif; font-size:10px; letter-spacing:.2em;
+            color:var(--gold); margin-top:16px; text-transform:uppercase; opacity:.7;
+        }
+
+        /* ====================== CTA ====================== */
+        .cta {
+            min-height:80vh; display:flex; align-items:center;
+            justify-content:center; text-align:center;
+            position:relative; overflow:hidden;
+        }
+        .cta-bg-image { position:absolute; inset:-5%; z-index:0; }
+        .cta-bg-image img {
+            width:100%; height:100%; object-fit:cover;
+            opacity:.12; filter:brightness(.35) saturate(.5);
+        }
+        .cta-bg-image::after {
+            content:''; position:absolute; inset:0;
+            background:radial-gradient(ellipse at center, rgba(5,5,16,.4), var(--midnight) 80%);
+        }
+        .cta-glow {
+            position:absolute; width:700px; height:700px;
+            background:radial-gradient(circle, rgba(212,168,83,.06) 0%, transparent 70%);
+            pointer-events:none;
+        }
+        .cta-inner {
+            max-width:700px; padding:0 clamp(20px,5vw,60px); position:relative; z-index:1;
+        }
+        .cta-label {
+            font-family:'Inter',sans-serif; font-size:clamp(9px,.9vw,11px);
+            font-weight:500; letter-spacing:.5em; text-transform:uppercase;
+            color:var(--gold); margin-bottom:clamp(16px,3vh,32px); opacity:0;
+        }
+        .cta-title {
+            font-family:'Cinzel',serif; font-size:clamp(32px,5vw,72px);
+            font-weight:700; line-height:1.05; margin-bottom:clamp(16px,3vh,32px);
+            text-shadow: 0 2px 30px rgba(5,5,16,.9), 0 0 60px rgba(5,5,16,.6);
+        }
+        .cta-title .line { display:block; overflow:hidden; }
+        .cta-title .line-inner { display:block; transform:translateY(110%); }
+
+        .cta-desc {
+            font-family:'Cormorant Garamond',serif;
+            font-size:clamp(16px,1.5vw,22px); font-weight:300;
+            line-height:1.7; color:var(--text-light);
+            margin-bottom:clamp(32px,5vh,56px); opacity:0;
+        }
+        .cta-buttons { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; opacity:0; }
+
+        .btn {
+            font-family:'Inter',sans-serif; font-size:11px; font-weight:500;
+            letter-spacing:.25em; text-transform:uppercase;
+            padding:18px 40px; border:1px solid var(--gold);
+            background:transparent; color:var(--gold); cursor:none;
+            position:relative; overflow:hidden; transition:all .5s; border-radius:2px;
+        }
+        .btn::before {
+            content:''; position:absolute; inset:0; background:var(--gold);
+            transform:translateY(101%);
+            transition:transform .5s cubic-bezier(.215,.61,.355,1);
+        }
+        .btn:hover::before { transform:translateY(0); }
+        .btn-text { position:relative; z-index:1; transition:color .5s; }
+        .btn:hover .btn-text { color:var(--midnight); }
+        .btn-primary { background:var(--gold); color:var(--midnight); }
+        .btn-primary::before { background:var(--gold-light); }
+        .btn-primary:hover .btn-text { color:var(--midnight); }
+
+        /* ====================== FOOTER ====================== */
+        .footer {
+            position:relative; z-index:3;
+            border-top:1px solid rgba(212,168,83,.06);
+            padding:clamp(40px,6vh,80px) clamp(20px,8vw,120px);
+        }
+        .footer-top {
+            display:flex; justify-content:space-between; align-items:flex-start;
+            flex-wrap:wrap; gap:40px; margin-bottom:clamp(32px,5vh,60px);
+        }
+        .footer-brand { max-width:320px; }
+        .footer-brand-name {
+            font-family:'Cinzel',serif; font-size:clamp(16px,1.5vw,22px);
+            font-weight:700; color:var(--gold); margin-bottom:12px; letter-spacing:.1em;
+        }
+        .footer-brand-desc {
+            font-family:'Cormorant Garamond',serif;
+            font-size:clamp(14px,1.2vw,16px); color:var(--text-dim); line-height:1.7;
+        }
+        .footer-links-group h4 {
+            font-family:'Inter',sans-serif; font-size:10px; font-weight:600;
+            letter-spacing:.3em; text-transform:uppercase; color:var(--gold); margin-bottom:16px;
+        }
+        .footer-links-group ul { list-style:none; display:flex; flex-direction:column; gap:10px; }
+        .footer-links-group a {
+            font-family:'Inter',sans-serif; font-size:13px; color:var(--text-dim);
+            transition:color .3s;
+        }
+        .footer-links-group a:hover { color:var(--gold); }
+        .footer-bottom {
+            display:flex; justify-content:space-between; align-items:center;
+            padding-top:clamp(20px,3vh,36px);
+            border-top:1px solid rgba(212,168,83,.05);
+            flex-wrap:wrap; gap:16px;
+        }
+        .footer-copy {
+            font-family:'Inter',sans-serif; font-size:11px; color:var(--text-dim); letter-spacing:.1em;
+        }
+        .footer-verse {
+            font-family:'Cormorant Garamond',serif; font-size:14px;
+            font-style:italic; color:var(--gold); opacity:.5;
+        }
+
+        /* ====================== RESPONSIVE ====================== */
+        @media(max-width:1024px) {
+            .pillars-grid { grid-template-columns:1fr; max-width:600px; }
+            .vision-layout { grid-template-columns:1fr; }
+            .vision-media { aspect-ratio:16/9; max-height:400px; }
+        }
+        @media(max-width:768px) {
+            .nav-links { display:none; }
+            .nav-menu-btn { display:block; }
+            .letterbox-top,.letterbox-bottom { height:12px; }
+            body { cursor:auto; }
+            .cursor,.cursor-dot { display:none; }
+            .hero-title { font-size:clamp(48px,16vw,90px); }
+            .cta-buttons { flex-direction:column; align-items:center; }
+            .footer-top { flex-direction:column; }
+        }
+        @media(max-width:480px) {
+            .section-padding { padding:clamp(60px,10vh,100px) 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Cursor -->
+    <div class="cursor" id="cursor"></div>
+    <div class="cursor-dot" id="cursorDot"></div>
+
+    <!-- Preloader -->
+    <div class="preloader" id="preloader">
+        <div class="preloader-cross"></div>
+        <div class="preloader-text">Preparando Su Presencia</div>
+        <div class="preloader-counter" id="preloaderCounter">0%</div>
+        <div class="preloader-line"><div class="preloader-line-fill" id="preloaderFill"></div></div>
+    </div>
+
+    <!-- THREE.JS Canvases -->
+    <canvas id="cosmos"></canvas>
+    <canvas id="cross3d"></canvas>
+
+    <!-- Cinematic Overlays -->
+    <div class="noise"></div>
+    <div class="vignette"></div>
+
+    <div class="letterbox-top"></div>
+    <div class="letterbox-bottom"></div>
+
+    <div class="light-leak">
+        <div class="light-leak-beam"></div>
+        <div class="light-leak-beam"></div>
+        <div class="light-leak-beam"></div>
+    </div>
+
+    <div class="lens-flare" id="lensFlare"></div>
+
+    <div class="golden-dust" id="goldenDust"></div>
+
+    <div class="god-rays" id="godRays"></div>
+
+    <!-- Navigation -->
+    <nav class="nav" id="nav">
+        <div class="nav-logo">
+            <svg viewBox="0 0 28 36" fill="none">
+                <rect x="12" y="0" width="4" height="36" rx="1" fill="currentColor"/>
+                <rect x="4" y="10" width="20" height="4" rx="1" fill="currentColor"/>
+            </svg>
+            CASA DE ORACIÓN
+        </div>
+        <ul class="nav-links">
+            <li><a href="#inicio" data-hover>Inicio</a></li>
+            <li><a href="#palabra" data-hover>Palabra</a></li>
+            <li><a href="#pilares" data-hover>Pilares</a></li>
+            <li><a href="#vision" data-hover>Visión</a></li>
+            <li><a href="#experiencias" data-hover>Experiencias</a></li>
+            <li><a href="#unete" data-hover>Únete</a></li>
+        </ul>
+        <button class="nav-menu-btn" id="menuBtn" data-hover>MENÚ</button>
+    </nav>
+
+    <div class="mobile-menu" id="mobileMenu">
+        <button class="mobile-menu-close" id="menuClose">&#10005;</button>
+        <a href="#inicio" class="mobile-link">Inicio</a>
+        <a href="#palabra" class="mobile-link">Palabra</a>
+        <a href="#pilares" class="mobile-link">Pilares</a>
+        <a href="#vision" class="mobile-link">Visión</a>
+        <a href="#experiencias" class="mobile-link">Experiencias</a>
+        <a href="#unete" class="mobile-link">Únete</a>
+    </div>
+
+    <!-- ===================== HERO ===================== -->
+    <section class="hero" id="inicio">
+        <div class="hero-bg-image">
+            <img src="https://images.unsplash.com/photo-1507692049790-de58290a4334?w=1920&q=85" alt="Rayos de luz divina" loading="eager">
+        </div>
+        <div class="hero-divine-light"></div>
+
+        <h1 class="hero-title" id="heroTitle">
+            <span class="line"><span class="line-inner">Casa de</span></span>
+            <span class="line"><span class="line-inner">Oración</span></span>
+        </h1>
+
+        <div class="hero-subtitle-elegant" id="heroSubtitle">Para la Gloria y Honra del Señor Jesucristo</div>
+
+        <div class="hero-scroll-indicator" id="scrollIndicator">
+            <span>Descubre</span>
+            <div class="scroll-line"></div>
+        </div>
+    </section>
+
+    <div class="divine-divider"><div class="line-left"></div><div class="diamond"></div><div class="line-right"></div></div>
+
+    <!-- ===================== PROCLAMATION ===================== -->
+    <section class="proclamation section-padding" id="palabra">
+        <div class="proclamation-inner glass-panel">
+            <div class="proclamation-label">La Palabra Eterna</div>
+            <div class="proclamation-text" id="proclamationText">
+                <span class="word"><span class="word-inner">En</span></span>
+                <span class="word"><span class="word-inner">el</span></span>
+                <span class="word"><span class="word-inner">principio</span></span>
+                <span class="word"><span class="word-inner">era</span></span>
+                <span class="word"><span class="word-inner">el</span></span>
+                <span class="word"><span class="word-inner"><em>Verbo,</em></span></span>
+                <span class="word"><span class="word-inner">y</span></span>
+                <span class="word"><span class="word-inner">el</span></span>
+                <span class="word"><span class="word-inner">Verbo</span></span>
+                <span class="word"><span class="word-inner">era</span></span>
+                <span class="word"><span class="word-inner">con</span></span>
+                <span class="word"><span class="word-inner"><em>Dios,</em></span></span>
+                <span class="word"><span class="word-inner">y</span></span>
+                <span class="word"><span class="word-inner">el</span></span>
+                <span class="word"><span class="word-inner">Verbo</span></span>
+                <span class="word"><span class="word-inner">era</span></span>
+                <span class="word"><span class="word-inner"><em>Dios.</em></span></span>
+            </div>
+            <div class="proclamation-ref">— Juan 1:1</div>
+        </div>
+    </section>
+
+    <div class="divine-divider"><div class="line-left"></div><div class="diamond"></div><div class="line-right"></div></div>
+
+    <!-- ===================== PILLARS ===================== -->
+    <section class="pillars section-padding" id="pilares">
+        <div class="pillars-header">
+            <div class="pillars-label">Fundamento Inquebrantable</div>
+            <h2 class="pillars-title">
+                <span class="line"><span class="line-inner">Nuestros</span></span>
+                <span class="line"><span class="line-inner">Pilares</span></span>
+            </h2>
+        </div>
+        <div class="pillars-grid">
+            <div class="pillar-card">
+                <div class="pillar-card-image">
+                    <img src="https://images.unsplash.com/photo-1445445290350-18a3b86e0b5a?w=600&q=80" alt="Cruz al atardecer" loading="lazy">
+                </div>
+                <div class="pillar-card-body">
+                    <div class="pillar-number">01</div>
+                    <svg class="pillar-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M20 4L20 36M12 14H28"/><circle cx="20" cy="20" r="16"/>
+                    </svg>
+                    <h3 class="pillar-name">La Cruz</h3>
+                    <p class="pillar-desc">El sacrificio perfecto de Cristo en la cruz es el centro de nuestra fe. En Su muerte encontramos vida, en Su entrega encontramos libertad eterna.</p>
+                    <p class="pillar-verse">«Porque la palabra de la cruz es locura a los que se pierden; pero a los que se salvan, esto es, a nosotros, es poder de Dios.» — 1 Corintios 1:18</p>
+                </div>
+            </div>
+            <div class="pillar-card">
+                <div class="pillar-card-image">
+                    <img src="https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=600&q=80" alt="Biblia abierta" loading="lazy">
+                </div>
+                <div class="pillar-card-body">
+                    <div class="pillar-number">02</div>
+                    <svg class="pillar-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M8 32C8 32 14 20 20 12C26 20 32 32 32 32"/><path d="M4 36H36"/><path d="M20 4L20 12"/>
+                    </svg>
+                    <h3 class="pillar-name">La Palabra</h3>
+                    <p class="pillar-desc">Las Sagradas Escrituras son nuestra autoridad suprema. Cada versículo es lámpara a nuestros pies y lumbrera a nuestro camino.</p>
+                    <p class="pillar-verse">«Toda la Escritura es inspirada por Dios, y útil para enseñar, para redargüir, para corregir.» — 2 Timoteo 3:16</p>
+                </div>
+            </div>
+            <div class="pillar-card">
+                <div class="pillar-card-image">
+                    <img src="https://images.unsplash.com/photo-1508615070457-7baeba4003ab?w=600&q=80" alt="Fuego del Espíritu" loading="lazy">
+                </div>
+                <div class="pillar-card-body">
+                    <div class="pillar-number">03</div>
+                    <svg class="pillar-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M20 8C20 8 8 16 8 24C8 30.627 13.373 36 20 36C26.627 36 32 30.627 32 24C32 16 20 8 20 8Z"/>
+                        <path d="M20 14V28"/><path d="M14 22L20 28L26 22"/>
+                    </svg>
+                    <h3 class="pillar-name">El Espíritu</h3>
+                    <p class="pillar-desc">El Espíritu Santo es nuestro guía, consolador y fuente de poder. En Su presencia somos transformados y capacitados para cumplir el propósito divino.</p>
+                    <p class="pillar-verse">«No con ejército, ni con fuerza, sino con mi Espíritu, ha dicho Jehová de los ejércitos.» — Zacarías 4:6</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== SCRIPTURE PARALLAX ===================== -->
+    <section class="scripture-parallax section-padding">
+        <div class="scripture-parallax-bg">
+            <img src="https://images.unsplash.com/photo-1501862700950-18382cd41497?w=1920&q=80" alt="Cielo estrellado" loading="lazy">
+        </div>
+        <div class="scripture-bg-text will-change-transform" id="scriptureBg">SANTO SANTO SANTO</div>
+        <div class="scripture-content glass-panel">
+            <blockquote class="scripture-quote" id="scriptureQuote">
+                «Porque <span class="highlight">tanto amó Dios al mundo</span>, que dio a su Hijo unigénito, para que todo aquel que en Él cree, <span class="highlight">no se pierda</span>, mas tenga <span class="highlight">vida eterna</span>.»
+            </blockquote>
+            <div class="scripture-ref" id="scriptureRef">— Juan 3:16</div>
+        </div>
+    </section>
+
+    <div class="divine-divider"><div class="line-left"></div><div class="diamond"></div><div class="line-right"></div></div>
+
+    <!-- ===================== VISION ===================== -->
+    <section class="vision section-padding" id="vision">
+        <div class="vision-layout">
+            <div class="vision-media" id="visionMedia">
+                <div class="vision-media-glow"></div>
+                <div class="vision-media-inner">
+                    <img src="https://images.unsplash.com/photo-1543525238-54e3d131f7ca?w=800&q=85" alt="Cruz con rayos de luz celestial" loading="lazy">
+                </div>
+            </div>
+            <div class="vision-content glass-panel-border" id="visionContent">
+                <div class="vision-label">Nuestra Visión</div>
+                <h2 class="vision-title">Proclamar la Gloria de Dios hasta los confines de la tierra</h2>
+                <p class="vision-desc">Somos un ministerio nacido del fuego del Espíritu Santo, llamados a despertar a las naciones con el mensaje transformador del Evangelio de Jesucristo.</p>
+                <p class="vision-desc">Creemos que cada vida fue diseñada con un propósito eterno, y que en Cristo encontramos la plenitud de ese llamado. Nuestra misión es ver vidas restauradas, familias transformadas y comunidades enteras rendidas ante el señorío de Jesús.</p>
+                <div class="vision-stat-grid">
+                    <div class="vision-stat"><div class="vision-stat-number">47</div><div class="vision-stat-label">Naciones alcanzadas</div></div>
+                    <div class="vision-stat"><div class="vision-stat-number">&#8734;</div><div class="vision-stat-label">Amor de Dios</div></div>
+                    <div class="vision-stat"><div class="vision-stat-number">365</div><div class="vision-stat-label">Días de oración</div></div>
+                    <div class="vision-stat"><div class="vision-stat-number">1</div><div class="vision-stat-label">Solo Dios</div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== EXPERIENCES ===================== -->
+    <section class="experiences section-padding" id="experiencias">
+        <div class="experiences-header">
+            <div class="experiences-label">Encuentros con Dios</div>
+            <h2 class="experiences-title">
+                <span class="line"><span class="line-inner">Experiencias que</span></span>
+                <span class="line"><span class="line-inner">Transforman</span></span>
+            </h2>
+        </div>
+        <div class="experiences-track" id="experiencesTrack">
+            <div class="experience-card">
+                <div class="experience-visual">
+                    <img src="https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=600&q=80" alt="Adoración" loading="lazy">
+                </div>
+                <div class="experience-body">
+                    <div class="experience-tag">Adoración</div>
+                    <h3 class="experience-name">Noches de Gloria</h3>
+                    <p class="experience-desc">Noches de adoración profunda donde el cielo desciende. Un espacio donde Su presencia manifiesta transforma cada corazón rendido.</p>
+                    <div class="experience-time">Cada viernes · 7:00 PM</div>
+                </div>
+            </div>
+            <div class="experience-card">
+                <div class="experience-visual">
+                    <img src="https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=600&q=80" alt="Estudio bíblico" loading="lazy">
+                </div>
+                <div class="experience-body">
+                    <div class="experience-tag">Enseñanza</div>
+                    <h3 class="experience-name">Escuela del Reino</h3>
+                    <p class="experience-desc">Formación profunda en la Palabra de Dios. Estudio verso a verso que edifica, transforma el entendimiento y fortalece la fe.</p>
+                    <div class="experience-time">Miércoles · 6:30 PM</div>
+                </div>
+            </div>
+            <div class="experience-card">
+                <div class="experience-visual">
+                    <img src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=600&q=80" alt="Comunidad" loading="lazy">
+                </div>
+                <div class="experience-body">
+                    <div class="experience-tag">Comunidad</div>
+                    <h3 class="experience-name">Grupos de Vida</h3>
+                    <p class="experience-desc">Comunidad auténtica en hogares. Donde la familia de Cristo se reúne para crecer juntos, orar y edificarse mutuamente en amor.</p>
+                    <div class="experience-time">Sábados · 4:00 PM</div>
+                </div>
+            </div>
+            <div class="experience-card">
+                <div class="experience-visual">
+                    <img src="https://images.unsplash.com/photo-1476234251651-f353703a034d?w=600&q=80" alt="Oración" loading="lazy">
+                </div>
+                <div class="experience-body">
+                    <div class="experience-tag">Oración</div>
+                    <h3 class="experience-name">Vigilia de Intercesión</h3>
+                    <p class="experience-desc">Guerreros de rodillas que claman por las naciones. Intercesión ferviente que mueve la mano de Dios y abre los cielos sobre la tierra.</p>
+                    <div class="experience-time">Primer sábado del mes · 10:00 PM</div>
+                </div>
+            </div>
+            <div class="experience-card">
+                <div class="experience-visual">
+                    <img src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=600&q=80" alt="Misiones" loading="lazy">
+                </div>
+                <div class="experience-body">
+                    <div class="experience-tag">Misiones</div>
+                    <h3 class="experience-name">Avanzada Misionera</h3>
+                    <p class="experience-desc">Llevando el Evangelio donde Cristo aún no ha sido nombrado. Expediciones de amor y poder que transforman comunidades enteras.</p>
+                    <div class="experience-time">Viajes trimestrales</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== CTA ===================== -->
+    <section class="cta section-padding" id="unete">
+        <div class="cta-bg-image">
+            <img src="https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1920&q=80" alt="Amanecer glorioso" loading="lazy">
+        </div>
+        <div class="cta-glow"></div>
+        <div class="cta-inner glass-panel">
+            <div class="cta-label" id="ctaLabel">Responde al Llamado</div>
+            <h2 class="cta-title" id="ctaTitle">
+                <span class="line"><span class="line-inner">He Aquí,</span></span>
+                <span class="line"><span class="line-inner">Yo Estoy a</span></span>
+                <span class="line"><span class="line-inner">la Puerta</span></span>
+            </h2>
+            <p class="cta-desc" id="ctaDesc">
+                Dios tiene un propósito extraordinario para tu vida.
+                No importa de dónde vienes — lo que importa es hacia dónde Él te lleva.
+                Hoy puede ser el día que cambie tu eternidad.
+            </p>
+            <div class="cta-buttons" id="ctaButtons">
+                <button class="btn btn-primary" data-hover><span class="btn-text">Quiero Conocer a Jesús</span></button>
+                <button class="btn" data-hover><span class="btn-text">Contactar al Ministerio</span></button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== FOOTER ===================== -->
+    <footer class="footer">
+        <div class="footer-top">
+            <div class="footer-brand">
+                <div class="footer-brand-name">Casa de Oración</div>
+                <p class="footer-brand-desc">Un ministerio consagrado a la Gloria y Honra de nuestro Señor Jesucristo. Todo lo que somos y hacemos es para Él, por Él y en Él.</p>
+            </div>
+            <div class="footer-links-group">
+                <h4>Ministerio</h4>
+                <ul>
+                    <li><a href="#" data-hover>Nosotros</a></li>
+                    <li><a href="#" data-hover>Liderazgo</a></li>
+                    <li><a href="#" data-hover>Declaración de Fe</a></li>
+                    <li><a href="#" data-hover>Testimonios</a></li>
+                </ul>
+            </div>
+            <div class="footer-links-group">
+                <h4>Conecta</h4>
+                <ul>
+                    <li><a href="#" data-hover>Servicios en Vivo</a></li>
+                    <li><a href="#" data-hover>Predicaciones</a></li>
+                    <li><a href="#" data-hover>Eventos</a></li>
+                    <li><a href="#" data-hover>Donaciones</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="footer-copy">© 2026 Casa de Oración — Todo para Su Gloria</div>
+            <div class="footer-verse">«Digno es el Cordero» — Apocalipsis 5:12</div>
+        </div>
+    </footer>
+
+    <!-- ============================================================
+         JAVASCRIPT — COSMOS + 3D CROSS + CINEMATICS + ANIMATIONS
+         ============================================================ -->
+    <script>
+    (function(){
+    'use strict';
+
+    // ==============================
+    // GOLDEN DUST PARTICLES
+    // ==============================
+    function createDustParticles(){
+        const c = document.getElementById('goldenDust');
+        const n = window.innerWidth<768 ? 25 : 55;
+        for(let i=0;i<n;i++){
+            const p = document.createElement('div');
+            p.classList.add('dust-particle');
+            p.style.left = Math.random()*100+'%';
+            const s = Math.random()*2.5+.8;
+            p.style.width = s+'px'; p.style.height = s+'px';
+            p.style.background = Math.random()>.5
+                ? 'var(--gold)' : 'var(--gold-light)';
+            p.style.boxShadow = `0 0 ${Math.random()*4+2}px var(--gold)`;
+            p.style.animationDuration = (Math.random()*14+8)+'s';
+            p.style.animationDelay = (Math.random()*18)+'s';
+            c.appendChild(p);
+        }
+    }
+
+    // ==============================
+    // GOD RAYS
+    // ==============================
+    function createGodRays(){
+        const c = document.getElementById('godRays');
+        const n = 12;
+        for(let i=0;i<n;i++){
+            const ray = document.createElement('div');
+            ray.classList.add('god-ray');
+            const angle = (i/n)*60 - 30;
+            const left = 20 + (i/n)*60;
+            ray.style.left = left+'%';
+            ray.style.transform = `rotate(${angle}deg)`;
+            ray.style.opacity = Math.random()*.4+.1;
+            ray.style.width = (Math.random()*2+1)+'px';
+            c.appendChild(ray);
+        }
+    }
+
+    // ==============================
+    // THREE.JS — COSMIC STARFIELD
+    // ==============================
+    let cosmosScene, cosmosCamera, cosmosRenderer, stars, nebula;
+
+    function initCosmos(){
+        const canvas = document.getElementById('cosmos');
+        cosmosScene = new THREE.Scene();
+        cosmosCamera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, .1, 1000);
+        cosmosCamera.position.z = 5;
+
+        cosmosRenderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+        cosmosRenderer.setSize(window.innerWidth, window.innerHeight);
+        cosmosRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        cosmosRenderer.setClearColor(0x050510, 1);
+
+        // Stars
+        const sg = new THREE.BufferGeometry();
+        const sc = window.innerWidth<768 ? 4000 : 8000;
+        const pos = new Float32Array(sc*3);
+        const col = new Float32Array(sc*3);
+        for(let i=0;i<sc;i++){
+            const i3=i*3, r=Math.random()*90+5;
+            const th=Math.random()*Math.PI*2, ph=Math.acos(2*Math.random()-1);
+            pos[i3]=r*Math.sin(ph)*Math.cos(th);
+            pos[i3+1]=r*Math.sin(ph)*Math.sin(th);
+            pos[i3+2]=r*Math.cos(ph)-40;
+            const g=Math.random();
+            col[i3]=.8+g*.2; col[i3+1]=.7+g*.15; col[i3+2]=.4+Math.random()*.3;
+        }
+        sg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+        sg.setAttribute('color',new THREE.BufferAttribute(col,3));
+        stars = new THREE.Points(sg, new THREE.PointsMaterial({
+            size:.15, vertexColors:true, transparent:true, opacity:.85,
+            sizeAttenuation:true, blending:THREE.AdditiveBlending
+        }));
+        cosmosScene.add(stars);
+
+        // Nebula
+        const ng = new THREE.BufferGeometry();
+        const nc = window.innerWidth<768 ? 600 : 2000;
+        const np = new Float32Array(nc*3), ncl = new Float32Array(nc*3);
+        for(let i=0;i<nc;i++){
+            const i3=i*3;
+            np[i3]=(Math.random()-.5)*35;
+            np[i3+1]=(Math.random()-.5)*25;
+            np[i3+2]=(Math.random()-.5)*18-15;
+            ncl[i3]=.85; ncl[i3+1]=.68; ncl[i3+2]=.35;
+        }
+        ng.setAttribute('position',new THREE.BufferAttribute(np,3));
+        ng.setAttribute('color',new THREE.BufferAttribute(ncl,3));
+        nebula = new THREE.Points(ng, new THREE.PointsMaterial({
+            size:.9, vertexColors:true, transparent:true, opacity:.035,
+            sizeAttenuation:true, blending:THREE.AdditiveBlending
+        }));
+        cosmosScene.add(nebula);
+    }
+
+    let mouseX=0, mouseY=0;
+    document.addEventListener('mousemove',e=>{
+        mouseX=e.clientX-window.innerWidth/2;
+        mouseY=e.clientY-window.innerHeight/2;
+    });
+
+    function animateCosmos(){
+        requestAnimationFrame(animateCosmos);
+        const t = Date.now()*.00004;
+        if(stars){
+            stars.rotation.y = t*.5 + mouseX*.00004;
+            stars.rotation.x = t*.2 + mouseY*.00004;
+        }
+        if(nebula){
+            nebula.rotation.y = t*.25;
+            nebula.rotation.x = t*.12;
+        }
+        cosmosRenderer.render(cosmosScene, cosmosCamera);
+    }
+
+    // ================================================================
+    // THREE.JS — 3D GOLDEN CROSS — CLEAN & IMPOSING
+    // ================================================================
+    let crossScene, crossCamera, crossRenderer, crossGroup;
+    let lightRays = [], crossGlowLight, crossEmbers;
+    let shootingStars = [];
+    let crossRevealed = false, revealStartTime = 0;
+    let keyLight, fillLight;
+
+    function initCross3D(){
+        const canvas = document.getElementById('cross3d');
+        crossScene = new THREE.Scene();
+        crossCamera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, .1, 200);
+        crossCamera.position.set(0, 0.3, 18);
+
+        crossRenderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+        crossRenderer.setSize(window.innerWidth, window.innerHeight);
+        crossRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        crossRenderer.setClearColor(0x000000, 0);
+        crossRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+        crossRenderer.toneMappingExposure = 1.2;
+
+        crossGroup = new THREE.Group();
+
+        // ── MATERIALS ──
+        const goldMain = new THREE.MeshStandardMaterial({
+            color: 0xd4a853, metalness:.92, roughness:.1,
+            emissive: 0x4a3200, emissiveIntensity:.35,
+        });
+        const goldEdge = new THREE.MeshStandardMaterial({
+            color: 0xf0d080, metalness:.95, roughness:.06,
+            emissive: 0x6a5020, emissiveIntensity:.4,
+        });
+        const glowMat = new THREE.MeshStandardMaterial({
+            color: 0xffe8b0, emissive:0xffe4a0, emissiveIntensity:1.5,
+            metalness:.2, roughness:.3, transparent:true, opacity:.9,
+        });
+
+        // ── MAIN CROSS — thick, solid, imposing ──
+        // Vertical beam — strong and tall
+        const vGeo = new THREE.BoxGeometry(.4, 4.2, .4, 1, 1, 1);
+        const vMesh = new THREE.Mesh(vGeo, goldMain);
+        vMesh.position.y = -.1;
+        crossGroup.add(vMesh);
+
+        // Horizontal beam — wide and powerful
+        const hGeo = new THREE.BoxGeometry(2.8, .4, .4, 1, 1, 1);
+        const hMesh = new THREE.Mesh(hGeo, goldMain);
+        hMesh.position.y = .85;
+        crossGroup.add(hMesh);
+
+        // ── BEVELED EDGES — golden trim on all edges ──
+        // Vertical edge strips
+        const edgeW = .42, edgeD = .42;
+        [[-edgeW/2, 0, -edgeD/2], [edgeW/2, 0, -edgeD/2],
+         [-edgeW/2, 0, edgeD/2], [edgeW/2, 0, edgeD/2]].forEach(pos => {
+            const edge = new THREE.Mesh(
+                new THREE.CylinderGeometry(.025, .025, 4.3, 8),
+                goldEdge
+            );
+            edge.position.set(pos[0], -.1, pos[2]);
+            crossGroup.add(edge);
+        });
+
+        // Horizontal edge strips
+        [[-1.42, .85, -edgeD/2], [-1.42, .85, edgeD/2],
+         [1.42, .85, -edgeD/2], [1.42, .85, edgeD/2]].forEach(pos => {
+            const edge = new THREE.Mesh(
+                new THREE.CylinderGeometry(.025, .025, 2.82, 8),
+                goldEdge
+            );
+            edge.rotation.z = Math.PI/2;
+            edge.position.set(pos[0], pos[1], pos[2]);
+            crossGroup.add(edge);
+        });
+
+        // ── CENTER GLOW POINT ──
+        const centerGlow = new THREE.Mesh(
+            new THREE.SphereGeometry(.12, 24, 24),
+            glowMat
+        );
+        centerGlow.position.y = .85;
+        centerGlow.name = 'centerGlow';
+        crossGroup.add(centerGlow);
+
+        // ── VOLUMETRIC LIGHT RAYS — emanating from center ──
+        for(let layer=0; layer<3; layer++){
+            const count = layer===0 ? 20 : layer===1 ? 14 : 10;
+            for(let i=0; i<count; i++){
+                const angle = (i/count)*Math.PI*2 + layer*.5;
+                const rayLen = 2.5 + Math.random()*1.5 - layer*.4;
+                const ray = new THREE.Mesh(
+                    new THREE.PlaneGeometry(.012+Math.random()*.02, rayLen),
+                    new THREE.MeshBasicMaterial({
+                        color: layer<2 ? 0xffe4a0 : 0xffd480,
+                        transparent:true, opacity:.05+Math.random()*.05,
+                        side:THREE.DoubleSide,
+                        blending:THREE.AdditiveBlending, depthWrite:false
+                    })
+                );
+                if(layer===0){
+                    ray.position.set(Math.cos(angle)*rayLen*.5, .85+Math.sin(angle)*rayLen*.5, 0);
+                    ray.rotation.z = angle-Math.PI/2;
+                } else if(layer===1){
+                    ray.position.set(0, .85+Math.sin(angle)*rayLen*.4, Math.cos(angle)*rayLen*.4);
+                    ray.rotation.set(angle,0,0);
+                } else {
+                    ray.position.set(Math.cos(angle)*rayLen*.3, .85, Math.sin(angle)*rayLen*.3);
+                    ray.rotation.set(0,angle,Math.PI/2);
+                }
+                lightRays.push({mesh:ray, angle, layer, speed:.25+Math.random()*.35, baseLen:rayLen});
+                crossGroup.add(ray);
+            }
+        }
+
+        // ── ASCENDING EMBERS — 1000 particles ──
+        const emberCount = 1000;
+        const emberGeo = new THREE.BufferGeometry();
+        const ePos = new Float32Array(emberCount*3);
+        const eVels = [];
+        for(let i=0; i<emberCount; i++){
+            const i3=i*3;
+            const angle = Math.random()*Math.PI*2;
+            const radius = Math.random()*3;
+            ePos[i3] = Math.cos(angle)*radius;
+            ePos[i3+1] = Math.random()*10-5;
+            ePos[i3+2] = Math.sin(angle)*radius;
+            eVels.push({
+                x:(Math.random()-.5)*.003,
+                y:Math.random()*.012+.004,
+                z:(Math.random()-.5)*.003,
+            });
+        }
+        emberGeo.setAttribute('position', new THREE.BufferAttribute(ePos,3));
+        crossEmbers = new THREE.Points(emberGeo, new THREE.PointsMaterial({
+            size:.03, color:0xf0d080, transparent:true,
+            opacity:.6, blending:THREE.AdditiveBlending,
+            sizeAttenuation:true, depthWrite:false
+        }));
+        crossEmbers.userData.velocities = eVels;
+        crossGroup.add(crossEmbers);
+
+        // ── CORONAS (invisible glow spheres) ──
+        [{r:2.5, op:.02, name:'corona'}, {r:1.4, op:.03, name:'corona2'}, {r:.7, op:.045, name:'corona3'}].forEach(({r,op,name})=>{
+            const c = new THREE.Mesh(
+                new THREE.SphereGeometry(r,32,32),
+                new THREE.MeshBasicMaterial({
+                    color:0xd4a853, transparent:true, opacity:op,
+                    blending:THREE.AdditiveBlending, depthWrite:false,
+                    side:THREE.BackSide
+                })
+            );
+            c.position.y = .85; c.name = name;
+            crossGroup.add(c);
+        });
+
+        crossScene.add(crossGroup);
+
+        // ── SHOOTING STARS ──
+        for(let i=0; i<6; i++){
+            const sg = new THREE.BufferGeometry();
+            const trail = 8;
+            const sPos = new Float32Array(trail*3);
+            sg.setAttribute('position', new THREE.BufferAttribute(sPos,3));
+            const star = new THREE.Line(sg, new THREE.LineBasicMaterial({
+                color:0xffe4a0, transparent:true, opacity:0,
+                blending:THREE.AdditiveBlending
+            }));
+            star.userData = {
+                active:false, timer:Math.random()*20,
+                interval:8+Math.random()*15,
+                startX:0, startY:0, startZ:0,
+                vx:0, vy:0, vz:0, life:0, maxLife:1.5, trail
+            };
+            shootingStars.push(star);
+            crossScene.add(star);
+        }
+
+        // ── CINEMATIC LIGHTING ──
+        crossScene.add(new THREE.AmbientLight(0x0a0a2a, .35));
+
+        keyLight = new THREE.DirectionalLight(0xf0d080, 2.5);
+        keyLight.position.set(4,6,5);
+        crossScene.add(keyLight);
+
+        fillLight = new THREE.DirectionalLight(0xd4a853, .9);
+        fillLight.position.set(-3,2,3);
+        crossScene.add(fillLight);
+
+        const rimLight = new THREE.DirectionalLight(0x6080cc,.5);
+        rimLight.position.set(-2,3,-5);
+        crossScene.add(rimLight);
+
+        const bottomLight = new THREE.DirectionalLight(0xb8922e,.5);
+        bottomLight.position.set(0,-4,2);
+        crossScene.add(bottomLight);
+
+        crossGlowLight = new THREE.PointLight(0xffe4a0, 3.5, 10);
+        crossGlowLight.position.set(0,.85,2);
+        crossScene.add(crossGlowLight);
+
+        const backGlow = new THREE.PointLight(0xd4a853, 2, 12);
+        backGlow.position.set(0,.85,-2.5);
+        crossScene.add(backGlow);
+    }
+
+    let scrollProgress = 0;
+    let camAngle = 0;
+
+    function triggerReveal(){
+        crossRevealed = true;
+        revealStartTime = Date.now()*.001;
+    }
+
+    function animateCross(){
+        requestAnimationFrame(animateCross);
+        if(!crossGroup) return;
+
+        const t = Date.now()*.001;
+        const dt = 0.016;
+
+        // ── DRAMATIC ENTRANCE — fly in from distance ──
+        if(crossRevealed){
+            const revealT = Math.min(1, (t - revealStartTime) / 4);
+            const eased = 1 - Math.pow(1 - revealT, 4);
+            crossCamera.position.z = 18 - eased * 11;
+            crossCamera.position.y = 2.5 - eased * 2.2;
+            crossRenderer.toneMappingExposure = .2 + eased * 1;
+        }
+
+        // ── CONTINUOUS 360° ROTATION — always spinning ──
+        crossGroup.rotation.y = t * .22; // Full circle every ~28 seconds
+
+        // ── CINEMATIC CAMERA ORBIT ──
+        camAngle = t * .06;
+        if(crossRevealed && (t-revealStartTime) > 4){
+            crossCamera.position.x = Math.sin(camAngle) * 1;
+            crossCamera.position.y = .3 + Math.sin(t*.1) * .4;
+            crossCamera.position.z = 7 + Math.cos(camAngle) * .6 + scrollProgress * 5;
+            crossCamera.lookAt(0, .4, 0);
+        }
+
+        // ── GENTLE FLOAT & TILT ──
+        crossGroup.position.y = Math.sin(t*.2)*.18;
+        crossGroup.rotation.x = Math.sin(t*.1)*.05;
+        crossGroup.rotation.z = Math.cos(t*.07)*.03;
+
+        // ── LIGHT RAYS — breathing ──
+        lightRays.forEach((r, i) => {
+            r.mesh.material.opacity = .04 + Math.sin(t*r.speed + i)*.035;
+            r.mesh.scale.y = 1 + Math.sin(t*(.35+i*.08))*.2;
+            if(r.layer === 0) r.mesh.rotation.z += .0002;
+        });
+
+        // ── CENTER GLOW — pulsing ──
+        const cg = crossGroup.getObjectByName('centerGlow');
+        if(cg) cg.scale.setScalar(1 + Math.sin(t*1.8)*.15);
+
+        // ── CORONAS — breathing ──
+        ['corona','corona2','corona3'].forEach((name,i)=>{
+            const c = crossGroup.getObjectByName(name);
+            if(c) c.scale.setScalar(1 + Math.sin(t*(.25+i*.15)+i)*.18);
+        });
+
+        // ── GLOW LIGHT — dramatic heartbeat ──
+        if(crossGlowLight){
+            crossGlowLight.intensity = 3.5 + Math.sin(t*1.2)*1.5 + Math.sin(t*4)*.3;
+        }
+
+        // ── CINEMATIC LIGHT MOVEMENT ──
+        if(keyLight){
+            keyLight.position.x = 4 + Math.sin(t*.12)*2.5;
+            keyLight.position.z = 5 + Math.cos(t*.1)*2.5;
+        }
+        if(fillLight){
+            fillLight.position.x = -3 + Math.sin(t*.08+2)*2;
+        }
+
+        // ── SHOOTING STARS ──
+        shootingStars.forEach(star => {
+            star.userData.timer += dt;
+            if(!star.userData.active && star.userData.timer > star.userData.interval){
+                star.userData.active = true;
+                star.userData.life = 0;
+                star.userData.startX = (Math.random()-.5)*20;
+                star.userData.startY = (Math.random()*.5+.5)*10;
+                star.userData.startZ = -8-Math.random()*5;
+                star.userData.vx = (Math.random()-.5)*4;
+                star.userData.vy = -(Math.random()*2+2);
+                star.userData.vz = (Math.random()-.5)*2;
+                star.userData.timer = 0;
+                star.userData.interval = 8+Math.random()*15;
+            }
+            if(star.userData.active){
+                star.userData.life += dt;
+                const l = star.userData.life;
+                const ml = star.userData.maxLife;
+                if(l > ml){
+                    star.userData.active = false;
+                    star.material.opacity = 0;
+                } else {
+                    const positions = star.geometry.attributes.position.array;
+                    for(let j=star.userData.trail-1; j>0; j--){
+                        positions[j*3] = positions[(j-1)*3];
+                        positions[j*3+1] = positions[(j-1)*3+1];
+                        positions[j*3+2] = positions[(j-1)*3+2];
+                    }
+                    positions[0] = star.userData.startX + star.userData.vx*l;
+                    positions[1] = star.userData.startY + star.userData.vy*l;
+                    positions[2] = star.userData.startZ + star.userData.vz*l;
+                    star.geometry.attributes.position.needsUpdate = true;
+                    star.material.opacity = Math.sin(l/ml*Math.PI)*.5;
+                }
+            }
+        });
+
+        // ── ASCENDING EMBERS — spiral motion ──
+        if(crossEmbers){
+            const pos = crossEmbers.geometry.attributes.position.array;
+            const vels = crossEmbers.userData.velocities;
+            for(let i=0; i<vels.length; i++){
+                const i3=i*3;
+                const age = (pos[i3+1]+5)/10;
+                pos[i3] += vels[i].x + Math.sin(t*1.5+i*.08)*(.002+age*.003);
+                pos[i3+1] += vels[i].y;
+                pos[i3+2] += vels[i].z + Math.cos(t*1.5+i*.08)*(.002+age*.003);
+
+                if(pos[i3+1] > 6){
+                    const a = Math.random()*Math.PI*2;
+                    const r = Math.random()*2;
+                    pos[i3] = Math.cos(a)*r;
+                    pos[i3+1] = -5+Math.random()*-1;
+                    pos[i3+2] = Math.sin(a)*r;
+                }
+            }
+            crossEmbers.geometry.attributes.position.needsUpdate = true;
+            // Rotate ember field slightly
+            crossEmbers.rotation.y = t*.05;
+        }
+
+        // ── SCROLL — graceful recession ──
+        const s = Math.max(.2, 1 - scrollProgress*.5);
+        crossGroup.scale.setScalar(s);
+
+        crossRenderer.render(crossScene, crossCamera);
+    }
+
+    // ==============================
+    // RESIZE HANDLER
+    // ==============================
+    window.addEventListener('resize',()=>{
+        const w=window.innerWidth, h=window.innerHeight;
+        if(cosmosCamera && cosmosRenderer){
+            cosmosCamera.aspect=w/h; cosmosCamera.updateProjectionMatrix();
+            cosmosRenderer.setSize(w,h);
+        }
+        if(crossCamera && crossRenderer){
+            crossCamera.aspect=w/h; crossCamera.updateProjectionMatrix();
+            crossRenderer.setSize(w,h);
+        }
+    });
+
+    // ==============================
+    // CUSTOM CURSOR
+    // ==============================
+    const cursor=document.getElementById('cursor'), cursorDot=document.getElementById('cursorDot');
+    if(window.innerWidth>768){
+        let cx=0,cy=0,tx=0,ty=0;
+        document.addEventListener('mousemove',e=>{
+            tx=e.clientX; ty=e.clientY;
+            cursorDot.style.left=tx+'px'; cursorDot.style.top=ty+'px';
+        });
+        (function upd(){
+            cx+=(tx-cx)*.1; cy+=(ty-cy)*.1;
+            cursor.style.left=cx+'px'; cursor.style.top=cy+'px';
+            requestAnimationFrame(upd);
+        })();
+        document.querySelectorAll('[data-hover],a,button').forEach(el=>{
+            el.addEventListener('mouseenter',()=>cursor.classList.add('hovering'));
+            el.addEventListener('mouseleave',()=>cursor.classList.remove('hovering'));
+        });
+    }
+
+    // ==============================
+    // LENS FLARE FOLLOWS MOUSE
+    // ==============================
+    const flare = document.getElementById('lensFlare');
+    if(window.innerWidth>768){
+        document.addEventListener('mousemove',e=>{
+            const x = e.clientX/window.innerWidth*100;
+            const y = e.clientY/window.innerHeight*100;
+            flare.style.left = x+'%';
+            flare.style.top = y+'%';
+        });
+    }
+
+    // ==============================
+    // PRELOADER
+    // ==============================
+    const preloader=document.getElementById('preloader');
+    const counter=document.getElementById('preloaderCounter');
+    const fill=document.getElementById('preloaderFill');
+    let prog=0;
+
+    function updatePreloader(){
+        prog += Math.random()*3+1;
+        if(prog>100) prog=100;
+        counter.textContent = Math.floor(prog)+'%';
+        fill.style.width = prog+'%';
+        if(prog<100){
+            requestAnimationFrame(updatePreloader);
+        } else {
+            setTimeout(()=>{
+                preloader.classList.add('hidden');
+                triggerReveal();
+                startHeroAnimation();
+            },700);
+        }
+    }
+
+    // ==============================
+    // HERO ANIMATION SEQUENCE
+    // ==============================
+    function startHeroAnimation(){
+        const tl = gsap.timeline({defaults:{ease:'power4.out'}});
+        tl.to('.hero-title .line-inner',{y:0, duration:2, stagger:.25, delay:.4})
+          .to('#heroSubtitle',{opacity:1, y:0, duration:1.5},'-=.8')
+          .to('#scrollIndicator',{opacity:1, duration:1},'-=.4');
+    }
+
+    // ==============================
+    // LENIS SMOOTH SCROLL
+    // ==============================
+    const lenis = new Lenis({
+        duration:2, smoothWheel:true,
+        easing:t=>Math.min(1, 1.001-Math.pow(2,-10*t)),
+    });
+    function raf(time){ lenis.raf(time); requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(time=>{ lenis.raf(time*1000); });
+    gsap.ticker.lagSmoothing(0);
+
+    // Track scroll for 3D cross
+    lenis.on('scroll',({progress})=>{ scrollProgress = progress; });
+
+    // Nav scroll state
+    const nav=document.getElementById('nav');
+    window.addEventListener('scroll',()=> nav.classList.toggle('scrolled', window.scrollY>80));
+
+    // Mobile menu
+    const menuBtn=document.getElementById('menuBtn');
+    const menuClose=document.getElementById('menuClose');
+    const mob=document.getElementById('mobileMenu');
+    menuBtn.addEventListener('click',()=>mob.classList.add('active'));
+    menuClose.addEventListener('click',()=>mob.classList.remove('active'));
+    document.querySelectorAll('.mobile-link').forEach(l=>
+        l.addEventListener('click',()=>mob.classList.remove('active'))
+    );
+
+    // ==============================
+    // SCROLL ANIMATIONS
+    // ==============================
+
+    // Dividers
+    gsap.utils.toArray('.divine-divider').forEach(d=>{
+        gsap.to(d,{opacity:1,scrollTrigger:{trigger:d,start:'top 85%',end:'top 50%',scrub:1}});
+    });
+
+    // Proclamation
+    ScrollTrigger.create({
+        trigger:'#proclamationText', start:'top 75%',
+        onEnter:()=>{
+            gsap.to('.proclamation-label',{opacity:1,duration:.8});
+            gsap.to('.proclamation-text .word-inner',{y:0,duration:.8,stagger:.05,ease:'power3.out'});
+            gsap.to('.proclamation-ref',{opacity:1,duration:.8,delay:1});
+        }, once:true
+    });
+
+    // Pillars
+    ScrollTrigger.create({
+        trigger:'.pillars-header', start:'top 75%',
+        onEnter:()=>{
+            gsap.to('.pillars-label',{opacity:1,duration:.8});
+            gsap.to('.pillars-title .line-inner',{y:0,duration:1,stagger:.12,ease:'power4.out'});
+        }, once:true
+    });
+    gsap.utils.toArray('.pillar-card').forEach((c,i)=>{
+        gsap.to(c,{
+            opacity:1, y:0, duration:.9, delay:i*.18, ease:'power3.out',
+            scrollTrigger:{trigger:c, start:'top 85%', once:true}
+        });
+    });
+
+    // Scripture parallax
+    gsap.to('#scriptureBg',{
+        x:'-25%',
+        scrollTrigger:{trigger:'.scripture-parallax',start:'top bottom',end:'bottom top',scrub:1}
+    });
+    ScrollTrigger.create({
+        trigger:'#scriptureQuote', start:'top 75%',
+        onEnter:()=>{
+            gsap.to('#scriptureQuote',{opacity:1,y:0,duration:1.4,ease:'power3.out'});
+            gsap.to('#scriptureRef',{opacity:1,duration:.8,delay:.7});
+        }, once:true
+    });
+
+    // Vision
+    ScrollTrigger.create({
+        trigger:'.vision-layout', start:'top 70%',
+        onEnter:()=>{
+            gsap.to('#visionMedia',{opacity:1,x:0,duration:1.4,ease:'power3.out'});
+            gsap.to('#visionContent',{opacity:1,x:0,duration:1.4,delay:.25,ease:'power3.out'});
+        }, once:true
+    });
+
+    // Experiences
+    ScrollTrigger.create({
+        trigger:'.experiences-header', start:'top 75%',
+        onEnter:()=>{
+            gsap.to('.experiences-label',{opacity:1,duration:.8});
+            gsap.to('.experiences-title .line-inner',{y:0,duration:1,stagger:.12,ease:'power4.out'});
+        }, once:true
+    });
+    const track = document.getElementById('experiencesTrack');
+    if(track && window.innerWidth>768){
+        gsap.to(track,{
+            x:()=>-(track.scrollWidth-window.innerWidth+120),
+            ease:'none',
+            scrollTrigger:{
+                trigger:'.experiences', start:'top 15%',
+                end:()=>'+='+(track.scrollWidth-window.innerWidth+200),
+                pin:true, scrub:1, invalidateOnRefresh:true
+            }
+        });
+    }
+
+    // CTA
+    ScrollTrigger.create({
+        trigger:'#ctaTitle', start:'top 75%',
+        onEnter:()=>{
+            gsap.to('#ctaLabel',{opacity:1,duration:.8});
+            gsap.to('.cta-title .line-inner',{y:0,duration:1,stagger:.12,ease:'power4.out'});
+            gsap.to('#ctaDesc',{opacity:1,duration:.8,delay:.5});
+            gsap.to('#ctaButtons',{opacity:1,duration:.8,delay:.7});
+        }, once:true
+    });
+
+    // ==============================
+    // ANIMATED STAT COUNTERS
+    // ==============================
+    ScrollTrigger.create({
+        trigger:'.vision-stat-grid', start:'top 80%',
+        onEnter:()=>{
+            document.querySelectorAll('.vision-stat-number').forEach(el=>{
+                const target = el.textContent.trim();
+                if(target === '∞' || isNaN(parseInt(target))) return;
+                const end = parseInt(target);
+                const duration = 2.5;
+                const start = 0;
+                const startTime = Date.now();
+                function tick(){
+                    const elapsed = (Date.now()-startTime)/1000;
+                    const progress = Math.min(elapsed/duration, 1);
+                    // Ease out quart
+                    const eased = 1-Math.pow(1-progress,4);
+                    el.textContent = Math.round(start + (end-start)*eased);
+                    if(progress<1) requestAnimationFrame(tick);
+                }
+                tick();
+            });
+        }, once:true
+    });
+
+    // ==============================
+    // MAGNETIC BUTTONS
+    // ==============================
+    if(window.innerWidth > 768){
+        document.querySelectorAll('.btn').forEach(btn=>{
+            btn.addEventListener('mousemove',e=>{
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width/2;
+                const y = e.clientY - rect.top - rect.height/2;
+                btn.style.transform = `translate(${x*.3}px, ${y*.3}px)`;
+            });
+            btn.addEventListener('mouseleave',()=>{
+                btn.style.transform = '';
+                btn.style.transition = 'transform .5s cubic-bezier(.25,.46,.45,.94)';
+                setTimeout(()=>btn.style.transition='', 500);
+            });
+        });
+    }
+
+    // ==============================
+    // PARALLAX ON IMAGES (scroll-driven)
+    // ==============================
+    gsap.utils.toArray('.pillar-card-image img, .experience-visual img').forEach(img=>{
+        gsap.to(img, {
+            y: -30,
+            ease:'none',
+            scrollTrigger:{
+                trigger:img.closest('.pillar-card') || img.closest('.experience-card'),
+                start:'top bottom', end:'bottom top',
+                scrub:1
+            }
+        });
+    });
+
+    // ==============================
+    // SECTION FADE REVEAL (clip-path wipe)
+    // ==============================
+    gsap.utils.toArray('.glass-panel, .glass-panel-border').forEach(panel=>{
+        gsap.fromTo(panel,
+            {clipPath:'inset(0 0 100% 0)'},
+            {clipPath:'inset(0 0 0% 0)', duration:1.2, ease:'power3.inOut',
+             scrollTrigger:{trigger:panel, start:'top 80%', once:true}
+            }
+        );
+    });
+
+    // ==============================
+    // TEXT PARALLAX — titles move slower than page
+    // ==============================
+    gsap.utils.toArray('.pillars-title, .experiences-title, .cta-title').forEach(title=>{
+        gsap.to(title, {
+            y: -20,
+            ease:'none',
+            scrollTrigger:{
+                trigger:title, start:'top bottom', end:'bottom top', scrub:1
+            }
+        });
+    });
+
+    // Smooth anchor scroll
+    document.querySelectorAll('a[href^="#"]').forEach(a=>{
+        a.addEventListener('click',e=>{
+            e.preventDefault();
+            const t=document.querySelector(a.getAttribute('href'));
+            if(t) lenis.scrollTo(t,{duration:2});
+        });
+    });
+
+    // ==============================
+    // INIT
+    // ==============================
+    function boot(){
+        try { initCosmos(); animateCosmos(); } catch(e){ console.error('Cosmos error:', e); }
+        try { initCross3D(); animateCross(); } catch(e){ console.error('Cross3D error:', e); }
+        try { createDustParticles(); } catch(e){ console.error('Dust error:', e); }
+        try { createGodRays(); } catch(e){ console.error('Rays error:', e); }
+        updatePreloader();
+    }
+
+    if(document.readyState==='loading'){
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+
+    })();
+    </script>
+</body>
+</html>
